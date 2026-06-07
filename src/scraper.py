@@ -80,7 +80,8 @@ def parse_listings(html: str) -> list[Listing]:
 
 def scrape(config_path: str = "config.yaml") -> list[Listing]:
     """Fetch the rendered search page with Playwright, then parse it."""
-    cfg = yaml.safe_load(open(config_path, encoding="utf-8"))
+    with open(config_path, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
     url = cfg["search_url"]
     with sync_playwright() as p:
         browser = p.chromium.launch()

@@ -10,7 +10,8 @@ CONFIG_PATH = "config.yaml"
 
 
 def run(dry_run: bool = False) -> int:
-    cfg = yaml.safe_load(open(CONFIG_PATH, encoding="utf-8"))
+    with open(CONFIG_PATH, encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
 
     try:
         current = scraper.scrape(CONFIG_PATH)
@@ -40,7 +41,11 @@ def run(dry_run: bool = False) -> int:
         print(msg)
         return 0
 
-    line_push.push(msg)
+    try:
+        line_push.push(msg)
+    except Exception as e:                       # 推送失敗:不更新記憶,下次自動重試
+        print(f"LINE push failed: {e}", file=sys.stderr)
+        return 1
     updated = state.update_seen(seen, current, expiry_days=cfg["expiry_days"])
     state.save_seen(SEEN_PATH, updated)
     return 0

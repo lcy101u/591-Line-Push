@@ -1,8 +1,12 @@
+from pathlib import Path
+
 from src import scraper
+
+_FIXTURE = Path(__file__).parent / "fixtures" / "591_sample.html"
 
 
 def test_parse_listings_extracts_fields():
-    html = open("tests/fixtures/591_sample.html", encoding="utf-8").read()
+    html = _FIXTURE.read_text(encoding="utf-8")
     listings = scraper.parse_listings(html)
     assert len(listings) > 0
     first = listings[0]
@@ -13,7 +17,7 @@ def test_parse_listings_extracts_fields():
 
 
 def test_parse_dedupes_by_id():
-    html = open("tests/fixtures/591_sample.html", encoding="utf-8").read()
+    html = _FIXTURE.read_text(encoding="utf-8")
     listings = scraper.parse_listings(html)
     ids = [l.id for l in listings]
     assert len(ids) == len(set(ids))

@@ -6,8 +6,12 @@ _API = "https://api.line.me/v2/bot/message/push"
 
 
 def push(text: str) -> None:
-    token = os.environ["LINE_CHANNEL_ACCESS_TOKEN"]
-    user_id = os.environ["LINE_USER_ID"]
+    token = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN")
+    user_id = os.environ.get("LINE_USER_ID")
+    if not token or not user_id:
+        raise RuntimeError(
+            "LINE_CHANNEL_ACCESS_TOKEN / LINE_USER_ID 未設定 —— 請檢查 GitHub Secrets"
+        )
     resp = requests.post(
         _API,
         headers={

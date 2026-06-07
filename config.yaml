@@ -1,0 +1,5 @@
+# 591 搜尋網址 —— 在 Task 5 以實際抓取驗證後填入正確網址。
+# 起始值(需驗證):台北市 松山/南港/信義/大安/內湖、整層住家、兩房以上、租金<=55000。
+search_url: "https://rent.591.com.tw/list?region=1&section=4,5,7,11,12&kind=1&rentprice=$_55000&pattern=2,3,4"
+max_listings: 15        # LINE 訊息中「符合清單概覽」最多列幾筆
+expiry_days: 60         # seen.json 中超過幾天未再出現的物件 ID 自動清除

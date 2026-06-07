@@ -1,4 +1,5 @@
 import re
+import sys
 
 import yaml
 from bs4 import BeautifulSoup
@@ -78,6 +79,41 @@ def parse_listings(html: str) -> list[Listing]:
     return list(found.values())
 
 
+def _dump_diagnostics(page, url: str, html: str | None = None) -> None:
+    """Evidence-gathering for CI failures: log what the runner actually saw
+    and save the page HTML + a screenshot for inspection as build artifacts.
+    Never raises — diagnostics must not mask the original failure.
+    """
+    try:
+        title = page.title()
+    except Exception:
+        title = "<unavailable>"
+    if html is None:
+        try:
+            html = page.content()
+        except Exception:
+            html = ""
+    try:
+        final_url = page.url
+    except Exception:
+        final_url = "<unavailable>"
+    parsed = len(parse_listings(html)) if html else 0
+    print(f"[diag] requested_url={url}", file=sys.stderr)
+    print(f"[diag] final_url={final_url}", file=sys.stderr)
+    print(f"[diag] title={title!r}", file=sys.stderr)
+    print(f"[diag] html_len={len(html)} parsed_from_html={parsed}", file=sys.stderr)
+    print(f"[diag] snippet={html[:1000]!r}", file=sys.stderr)
+    try:
+        page.screenshot(path="debug_page.png", full_page=True)
+    except Exception as e:
+        print(f"[diag] screenshot failed: {e}", file=sys.stderr)
+    try:
+        with open("debug_page.html", "w", encoding="utf-8") as f:
+            f.write(html or "")
+    except Exception as e:
+        print(f"[diag] html dump failed: {e}", file=sys.stderr)
+
+
 def scrape(config_path: str = "config.yaml") -> list[Listing]:
     """Fetch the rendered search page with Playwright, then parse it."""
     with open(config_path, encoding="utf-8") as f:
@@ -86,8 +122,16 @@ def scrape(config_path: str = "config.yaml") -> list[Listing]:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(user_agent=_USER_AGENT)
-        page.goto(url, wait_until="networkidle", timeout=60000)
-        page.wait_for_timeout(3000)
-        html = page.content()
+        try:
+            page.goto(url, wait_until="networkidle", timeout=60000)
+            page.wait_for_timeout(3000)
+            html = page.content()
+        except Exception as e:
+            print(f"[diag] goto/fetch raised: {type(e).__name__}: {e}", file=sys.stderr)
+            _dump_diagnostics(page, url)
+            raise
+        listings = parse_listings(html)
+        if not listings:
+            _dump_diagnostics(page, url, html)
         browser.close()
-    return parse_listings(html)
+    return listings

@@ -1,9 +1,9 @@
 name: 591 daily push
+# 注意:正式執行已改到本機 macOS launchd(見 LOCAL_SETUP.md)。
+# 原因:591 的 CloudFront 會對 GitHub runner 的國外資料中心 IP 回 403 封鎖,
+# 雲端抓取不可靠。此處保留 workflow_dispatch 僅供需要時手動測試,已停用每日排程。
 on:
-  schedule:
-    - cron: "0 1 * * *"   # 台灣 09:00
-    - cron: "0 6 * * *"   # 台灣 14:00
-  workflow_dispatch: {}    # 允許手動觸發測試
+  workflow_dispatch: {}    # 僅限手動觸發(每日排程已停用)
 
 permissions:
   contents: write          # 用於 commit seen.json

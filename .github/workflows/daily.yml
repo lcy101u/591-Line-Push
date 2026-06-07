@@ -37,5 +37,20 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add seen.json
-          git diff --staged --quiet || git commit -m "chore: update seen.json [skip ci]"
-          git push
+          if git diff --staged --quiet; then
+            echo "seen.json 無變更,略過"
+            exit 0
+          fi
+          git commit -m "chore: update seen.json [skip ci]"
+          # 推送前先與遠端同步:遠端可能已被其他 push / 前次執行推進。
+          # rebase 我們這個只動 seen.json 的 commit,再 push;加重試以防競態。
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash origin main && git push; then
+              echo "seen.json 已存回(第 $attempt 次)"
+              exit 0
+            fi
+            echo "第 $attempt 次推送失敗,重試中..."
+            sleep 5
+          done
+          echo "重試後仍無法推送 seen.json" >&2
+          exit 1

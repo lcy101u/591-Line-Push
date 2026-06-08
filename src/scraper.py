@@ -72,8 +72,16 @@ def parse_listings(html: str) -> list[Listing]:
 
         link = href if href.startswith("http") else f"https://{href.lstrip('/')}"
 
+        image = ""
+        img_el = item.select_one("img")
+        if img_el:
+            cand = img_el.get("data-src") or ""
+            if cand.startswith("http"):
+                image = cand
+
         found[lid] = Listing(
-            id=lid, title=title, price=price, district=district, link=link
+            id=lid, title=title, price=price, district=district,
+            link=link, image=image
         )
 
     return list(found.values())
